@@ -44,6 +44,7 @@
                         <th>Flagged</th>
                         <th>Narrative</th>
                         <th>Cancelled By</th>
+                        <th class="sx-no-export">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,6 +61,15 @@
                             <td>{{ $sale->void_flagged ? 'Yes' : 'No' }}</td>
                             <td>{{ $sale->void_reason }}</td>
                             <td>{{ optional($sale->voidedBy)->name ?: '-' }}</td>
+                            <td>
+                                <form action="{{ route('sales.void.undo', $sale) }}" method="post" style="margin:0;"
+                                    onsubmit="return confirm('Undo this cancellation? Stock will be taken out again and the sale will go back to the sales list.');">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success btn-xs">
+                                        <i class="fa fa-undo"></i> Undo
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -80,7 +90,7 @@
         order: [[1, 'desc']],
         autoWidth: false,
         columnDefs: [
-            { targets: [0], orderable: false, searchable: false }
+            { targets: [0, 9], orderable: false, searchable: false }
         ],
         language: {
             lengthMenu: 'Show _MENU_ entries',

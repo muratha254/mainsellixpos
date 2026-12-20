@@ -439,6 +439,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/sales/returns', [SaleReturnController::class, 'index'])
         ->middleware('permission:sales.return')
         ->name('sales.returns');
+    Route::post('/sales/returns/{saleReturn}/undo', [SaleReturnController::class, 'undo'])
+        ->middleware('permission:sales.return')
+        ->name('sales.returns.undo');
     Route::get('/sales/voids', [SaleController::class, 'voids'])->name('sales.voids'); // OR: controller auth
     Route::get('/sales/orders', [OrderScreenController::class, 'index'])->name('sales.orders'); // OR: controller auth
 
@@ -495,6 +498,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('permission:sales.view')
         ->name('sales.delivery-pdf');
     Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void'); // OR: controller auth
+    Route::post('/sales/{sale}/void/undo', [SaleController::class, 'undoVoid'])->name('sales.void.undo');
     Route::get('/sales/{sale}', [SaleController::class, 'show'])
         ->middleware('permission:sales.view')
         ->name('sales.show');

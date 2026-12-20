@@ -132,6 +132,106 @@ class LoyaltyService
         return $earnReverse ?: $redeemReverse;
     }
 
+    public function restoreForVoidedSale(Sale $sale): void
+    {
+        if (! $sale->customer_id) {
+            return;
+        }
+
+        DB::transaction(function () use ($sale) {
+            $customer = Customer::query()->lockForUpdate()->find($sale->customer_id);
+            if (! $customer) {
+                return;
+            }
+
+            $reverses = LoyaltyTransaction::query()
+                ->where('company_id', $sale->company_id)
+                ->where('source_type', Sale::class)
+                ->where('source_id', $sale->id)
+                ->where('type', LoyaltyTransaction::TYPE_REVERSE)
+                ->where('status', LoyaltyTransaction::STATUS_POSTED)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($reverses as $reverse) {
+                $points = round((float) $reverse->points, 2);
+                if (abs($points) <= 0) {
+                    $reverse->update(['status' => LoyaltyTransaction::STATUS_REVERSED]);
+                    continue;
+                }
+
+                if ($points < 0) {
+                    $this->moveBalance($customer, abs($points), true);
+                    $earn = $this->findSource($sale->company_id, Sale::class, $sale->id, LoyaltyTransaction::TYPE_EARN);
+                    if ($earn) {
+                        $remaining = $earn->points_remaining === null
+                            ? 0.0
+                            : (float) $earn->points_remaining;
+                        $earn->update([
+                            'status' => LoyaltyTransaction::STATUS_POSTED,
+                            'points_remaining' => round($remaining + abs($points), 2),
+                        ]);
+                    }
+                } else {
+                    $this->moveBalance($customer, -$points, true);
+                    $redeem = $this->findSource($sale->company_id, Sale::class, $sale->id, LoyaltyTransaction::TYPE_REDEEM);
+                    if ($redeem) {
+                        $redeem->update(['status' => LoyaltyTransaction::STATUS_POSTED]);
+                    }
+                }
+
+                $reverse->update(['status' => LoyaltyTransaction::STATUS_REVERSED]);
+            }
+        });
+    }
+
+    public function restoreForReturnUndo(SaleReturn $return): void
+    {
+        if (! $return->customer_id) {
+            return;
+        }
+
+        DB::transaction(function () use ($return) {
+            $customer = Customer::query()->lockForUpdate()->find($return->customer_id);
+            if (! $customer) {
+                return;
+            }
+
+            $reverse = LoyaltyTransaction::query()
+                ->where('company_id', $return->company_id)
+                ->where('source_type', SaleReturn::class)
+                ->where('source_id', $return->id)
+                ->where('type', LoyaltyTransaction::TYPE_REVERSE)
+                ->where('status', LoyaltyTransaction::STATUS_POSTED)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $reverse) {
+                return;
+            }
+
+            $points = abs(round((float) $reverse->points, 2));
+            if ($points > 0) {
+                $this->moveBalance($customer, $points, true);
+                if ($return->sale_id) {
+                    $earn = $this->findSource($return->company_id, Sale::class, $return->sale_id, LoyaltyTransaction::TYPE_EARN);
+                    if ($earn) {
+                        $remaining = $earn->points_remaining === null
+                            ? 0.0
+                            : (float) $earn->points_remaining;
+                        $earn->update([
+                            'status' => LoyaltyTransaction::STATUS_POSTED,
+                            'points_remaining' => round($remaining + $points, 2),
+                        ]);
+                    }
+                }
+            }
+
+            $reverse->update(['status' => LoyaltyTransaction::STATUS_REVERSED]);
+        });
+    }
+
     public function reverseForReturn(SaleReturn $return, float $amount): ?LoyaltyTransaction
     {
         $amount = round($amount, 2);

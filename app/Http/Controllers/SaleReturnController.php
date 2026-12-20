@@ -12,6 +12,7 @@ use App\Services\AccountingPoster;
 use App\Services\DocumentNumberService;
 use App\Services\InventoryService;
 use App\Services\LoyaltyService;
+use App\Services\SaleUndoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -128,7 +129,7 @@ class SaleReturnController extends Controller
                     'user_id' => auth()->id(),
                     'number' => $numbers->next((int) $sale->company_id, 'sale_return'),
                     'return_date' => now(),
-                    'status' => 'completed',
+                    'status' => SaleReturn::STATUS_COMPLETED,
                     'refund_method' => $wantRefund ? 'cash' : null,
                     'refund_amount' => $refundAmount,
                     'restore_stock' => $restoreAny,
@@ -185,7 +186,7 @@ class SaleReturnController extends Controller
                 $returned = SaleReturnItem::query()
                     ->selectRaw('sale_item_id, SUM(quantity) as qty')
                     ->whereHas('saleReturn', function ($query) use ($sale) {
-                        $query->where('sale_id', $sale->id);
+                        $query->where('sale_id', $sale->id)->active();
                     })
                     ->groupBy('sale_item_id')
                     ->pluck('qty', 'sale_item_id');
@@ -209,6 +210,23 @@ class SaleReturnController extends Controller
             ->with('success', 'Sales return saved.');
     }
 
+    public function undo(SaleReturn $saleReturn, SaleUndoService $undo)
+    {
+        $this->authorizePermission('sales.return');
+
+        try {
+            $undo->undoReturn($saleReturn);
+        } catch (NegativeStockException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('sales.returns')
+            ->with('success', 'Sale return ' . $saleReturn->number . ' was undone.');
+    }
+
     private function returnablePayload(Sale $sale): array
     {
         $sale->load(['items.product', 'customer']);
@@ -216,7 +234,7 @@ class SaleReturnController extends Controller
         $returned = SaleReturnItem::query()
             ->selectRaw('sale_item_id, SUM(quantity) as qty')
             ->whereHas('saleReturn', function ($query) use ($sale) {
-                $query->where('sale_id', $sale->id);
+                $query->where('sale_id', $sale->id)->active();
             })
             ->groupBy('sale_item_id')
             ->pluck('qty', 'sale_item_id');

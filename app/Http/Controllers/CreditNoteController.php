@@ -480,7 +480,7 @@ class CreditNoteController extends Controller
         $returned = SaleReturnItem::query()
             ->selectRaw('sale_item_id, SUM(quantity) as qty')
             ->whereHas('saleReturn', function ($query) use ($sale) {
-                $query->where('sale_id', $sale->id);
+                $query->where('sale_id', $sale->id)->active();
             })
             ->groupBy('sale_item_id')
             ->pluck('qty', 'sale_item_id');

@@ -206,6 +206,14 @@
                                                 </a>
                                             </li>
                                         @endif
+                                        @if($canVoid && $isVoided)
+                                            <li>
+                                                <a href="#" onclick="if(confirm('Undo this cancellation? Stock will be taken out again and the sale will go back to Final.')) { document.getElementById('sx-undo-void-{{ $sale->id }}').submit(); } return false;">
+                                                    <i class="fa fa-undo"></i> Undo cancel
+                                                </a>
+                                                <form id="sx-undo-void-{{ $sale->id }}" action="{{ route('sales.void.undo', $sale) }}" method="post" style="display:none;">@csrf</form>
+                                            </li>
+                                        @endif
                                     </ul>
                                 </div>
                             </td>
@@ -350,7 +358,7 @@
             </div>
             <div class="modal-body">
                 <p class="sx-void-warn">
-                    You are about to cancel the sale!! This action is permanent!! NOTE: The items are returned back to stock.
+                    You are about to cancel the sale. The items are returned back to stock. You can undo this from Cancelled Sales if it was a mistake.
                 </p>
                 <div class="form-group">
                     <label>Invoice Date: <span class="sx-req">*</span></label>

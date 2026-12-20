@@ -13,6 +13,9 @@ class SaleReturn extends Model
     use BelongsToBranch;
     use SoftDeletes;
 
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'company_id', 'branch_id', 'sale_id', 'customer_id', 'user_id',
         'number', 'return_date', 'status', 'refund_method', 'refund_amount',
@@ -43,5 +46,15 @@ class SaleReturn extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', '!=', self::STATUS_CANCELLED);
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED;
     }
 }

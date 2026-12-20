@@ -202,6 +202,9 @@ class PosShiftService
             }
 
             foreach ($sale->returns as $return) {
+                if (($return->status ?? \App\Models\SaleReturn::STATUS_COMPLETED) === \App\Models\SaleReturn::STATUS_CANCELLED) {
+                    continue;
+                }
                 $method = strtolower((string) $return->refund_method);
                 if (isset($refunds[$method])) {
                     $refunds[$method] += (float) $return->refund_amount;

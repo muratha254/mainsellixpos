@@ -296,6 +296,7 @@ class SalesReportsService
     {
         $returns = SaleReturn::query()
             ->with(['branch', 'user', 'customer', 'items.product', 'sale'])
+            ->active()
             ->whereBetween('return_date', [$this->start($from), $this->end($to)])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($userId, fn ($q) => $q->where('user_id', $userId))

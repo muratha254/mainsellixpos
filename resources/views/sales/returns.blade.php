@@ -44,6 +44,8 @@
                         <th>Stock</th>
                         <th>Narrative</th>
                         <th>Created By</th>
+                        <th>Status</th>
+                        <th class="sx-no-export">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -66,6 +68,26 @@
                             <td>{{ $return->restore_stock ? 'Restored' : 'Not restored' }}</td>
                             <td>{{ $return->notes }}</td>
                             <td>{{ optional($return->user)->name ?: '-' }}</td>
+                            <td>
+                                @if($return->isCancelled())
+                                    Undone
+                                @else
+                                    Completed
+                                @endif
+                            </td>
+                            <td>
+                                @if(! $return->isCancelled())
+                                    <form action="{{ route('sales.returns.undo', $return) }}" method="post" style="margin:0;"
+                                        onsubmit="return confirm('Undo this sale return? Stock that was put back will be sold again and any refund will be reversed.');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-success btn-xs">
+                                            <i class="fa fa-undo"></i> Undo
+                                        </button>
+                                    </form>
+                                @else
+                                    —
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -86,7 +108,7 @@
         order: [[1, 'desc']],
         autoWidth: false,
         columnDefs: [
-            { targets: [0], orderable: false, searchable: false }
+            { targets: [0, 10], orderable: false, searchable: false }
         ],
         language: {
             lengthMenu: 'Show _MENU_ entries',

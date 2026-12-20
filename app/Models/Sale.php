@@ -154,6 +154,9 @@ class Sale extends Model
     {
         $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
         $returns = $this->relationLoaded('returns') ? $this->returns : $this->returns()->get();
+        $returns = $returns->filter(function ($return) {
+            return ($return->status ?? SaleReturn::STATUS_COMPLETED) !== SaleReturn::STATUS_CANCELLED;
+        });
         $sum = function ($rows): float {
             return round((float) $rows->sum(function ($payment) {
                 return (float) $payment->amount;

@@ -15,6 +15,8 @@ use App\Services\InventoryService;
 use App\Services\AccountingPoster;
 use App\Services\LoyaltyService;
 use App\Services\AuditLogger;
+use App\Services\SaleUndoService;
+use App\Exceptions\NegativeStockException;
 use App\Support\DiscountCalculator;
 use App\Support\DocumentFilename;
 use Illuminate\Http\Request;
@@ -725,7 +727,7 @@ class SaleController extends Controller
             $returned = SaleReturnItem::query()
                 ->selectRaw('sale_item_id, SUM(quantity) as qty')
                 ->whereHas('saleReturn', function ($query) use ($sale) {
-                    $query->where('sale_id', $sale->id);
+                    $query->where('sale_id', $sale->id)->active();
                 })
                 ->groupBy('sale_item_id')
                 ->pluck('qty', 'sale_item_id');
@@ -791,6 +793,26 @@ class SaleController extends Controller
         return redirect()
             ->route('sales.voids')
             ->with('success', 'Sale ' . $sale->documentNumber() . ' was cancelled.');
+    }
+
+    public function undoVoid(Sale $sale, SaleUndoService $undo)
+    {
+        abort_unless(
+            auth()->user()->hasPermission('sales.void') || auth()->user()->hasPermission('pos.void'),
+            403
+        );
+
+        try {
+            $undo->undoVoid($sale);
+        } catch (NegativeStockException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('sales.index')
+            ->with('success', 'Cancellation of sale ' . $sale->documentNumber() . ' was undone.');
     }
 
     private function assertOwnSale(Sale $sale): void

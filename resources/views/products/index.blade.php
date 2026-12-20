@@ -12,7 +12,7 @@
 @endphp
 @include('layouts.partials.page-header', [
     'title' => 'Items List',
-    'subtitle' => $limitedCatalog ? 'Item names, selling prices and stock' : 'View/Search Items',
+    'subtitle' => $limitedCatalog ? 'Item names, prices and stock' : 'View/Search Items',
     'backUrl' => route('dashboard'),
     'breadcrumbs' => [
         ['label' => 'Home', 'url' => route('dashboard'), 'icon' => 'fa-home'],
@@ -92,7 +92,9 @@
                     <tr>
                         @if($limitedCatalog)
                             <th>Item Name</th>
-                            <th>Selling Price</th>
+                            <th>Retail P</th>
+                            <th>Wholesale P</th>
+                            <th>Promotion P</th>
                             <th>Quantity on Stock</th>
                         @else
                             <th class="sx-no-export sx-check-col"><input type="checkbox" id="items-check-all"></th>
@@ -133,11 +135,9 @@
                         <tr>
                             @if($limitedCatalog)
                                 <td>{{ $product->name }}</td>
-                                <td data-order="{{ (float) $product->selling_price }}">
-                                    @foreach($conversion->sellingUnitPayloads($product) as $unit)
-                                        <div>{{ $unit['name'] }}: {{ number_format((float) $unit['selling_price'], 2) }}</div>
-                                    @endforeach
-                                </td>
+                                <td data-order="{{ (float) $product->selling_price }}">{{ number_format((float) $product->selling_price, 2) }}</td>
+                                <td data-order="{{ (float) ($product->wholesale_price ?? 0) }}">{{ number_format((float) ($product->wholesale_price ?? 0), 2) }}</td>
+                                <td data-order="{{ (float) ($product->promo_price ?? 0) }}">{{ number_format((float) ($product->promo_price ?? 0), 2) }}</td>
                                 <td data-order="{{ $remainingQty }}">{{ $product->manage_stock ? $remainingDisplay : '—' }}</td>
                             @else
                                 <td class="sx-check-col"><input type="checkbox" class="item-row-check" value="{{ $product->id }}"></td>

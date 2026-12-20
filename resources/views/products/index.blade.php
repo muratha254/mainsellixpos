@@ -7,9 +7,12 @@
 @endpush
 
 @section('content')
+@php
+    $limitedCatalog = ! empty($limitedCatalog);
+@endphp
 @include('layouts.partials.page-header', [
     'title' => 'Items List',
-    'subtitle' => 'View/Search Items',
+    'subtitle' => $limitedCatalog ? 'Item names, selling prices and stock' : 'View/Search Items',
     'backUrl' => route('dashboard'),
     'breadcrumbs' => [
         ['label' => 'Home', 'url' => route('dashboard'), 'icon' => 'fa-home'],
@@ -32,6 +35,7 @@
 
 <div class="sx-box sx-items-card">
     <div class="sx-items-toolbar">
+        @unless($limitedCatalog)
         <div class="dropdown">
             <button type="button" class="btn sx-btn-gold dropdown-toggle" data-toggle="dropdown">
                 <i class="fa fa-list-alt"></i> Quick Links
@@ -57,6 +61,7 @@
                 <li><a href="{{ route('products.prices') }}">Price Change Log</a></li>
             </ul>
         </div>
+        @endunless
         @if($canCreate)
             <a href="{{ route('products.create') }}" class="btn sx-btn-aqua" data-tour="new-item"><i class="fa fa-plus"></i> New Item</a>
         @endif
@@ -66,6 +71,7 @@
         <div class="sx-dt-row">
             <div id="items-length"></div>
             <div class="sx-export-btns" id="items-export">
+                @unless($limitedCatalog)
                 <button type="button" class="btn" data-export="copy">Copy</button>
                 <button type="button" class="btn" data-export="excel">Excel</button>
                 <button type="button" class="btn" data-export="pdf">PDF</button>
@@ -75,28 +81,35 @@
                     <button type="button" class="btn dropdown-toggle" data-toggle="dropdown">Columns <span class="caret"></span></button>
                     <ul class="dropdown-menu dropdown-menu-right sx-colvis" id="items-colvis"></ul>
                 </div>
+                @endunless
             </div>
             <div id="items-search"></div>
         </div>
 
         <div class="table-responsive">
-            <table id="items-table" class="table table-bordered sx-gold-table" width="100%">
+            <table id="items-table" class="table table-bordered sx-gold-table" width="100%" data-limited="{{ $limitedCatalog ? '1' : '0' }}">
                 <thead>
                     <tr>
-                        <th class="sx-no-export sx-check-col"><input type="checkbox" id="items-check-all"></th>
-                        <th>Item Code</th>
-                        <th>Item Name</th>
-                        <th>Brand</th>
-                        <th>Category</th>
-                        <th>Unit</th>
-                        <th>Stock</th>
-                        <th>Sold</th>
-                        <th>Remaining</th>
-                        <th>Reorder</th>
-                        <th>Tax</th>
-                        <th>Order Item <i class="fa fa-info-circle" title="Items marked for supplier ordering"></i></th>
-                        <th>Status</th>
-                        <th class="sx-no-export">Action</th>
+                        @if($limitedCatalog)
+                            <th>Item Name</th>
+                            <th>Selling Price</th>
+                            <th>Quantity on Stock</th>
+                        @else
+                            <th class="sx-no-export sx-check-col"><input type="checkbox" id="items-check-all"></th>
+                            <th>Item Code</th>
+                            <th>Item Name</th>
+                            <th>Brand</th>
+                            <th>Category</th>
+                            <th>Unit</th>
+                            <th>Stock</th>
+                            <th>Sold</th>
+                            <th>Remaining</th>
+                            <th>Reorder</th>
+                            <th>Tax</th>
+                            <th>Order Item <i class="fa fa-info-circle" title="Items marked for supplier ordering"></i></th>
+                            <th>Status</th>
+                            <th class="sx-no-export">Action</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -118,69 +131,79 @@
                                 : (fmod($remainingQty, 1.0) === 0.0 ? (int) $remainingQty : $remainingQty);
                         @endphp
                         <tr>
-                            <td class="sx-check-col"><input type="checkbox" class="item-row-check" value="{{ $product->id }}"></td>
-                            <td data-order="{{ $product->id }}">{{ $product->item_code }}</td>
-                            <td>
-                                <a href="{{ route('products.show', $product) }}" class="sx-item-name-link">{{ $product->name }}</a>
-                                @if($product->has_variants)
-                                    <span class="label label-info">Variations</span>
-                                @endif
-                            </td>
-                            <td>{{ optional($product->brand)->name }}</td>
-                            <td>{{ optional($product->category)->name }}</td>
-                            <td>{{ optional($product->unit)->short_name }}</td>
-                            <td data-order="{{ $stockQty }}">{{ $product->manage_stock ? $stockDisplay : '—' }}</td>
-                            <td data-order="{{ $soldQty }}">{{ $product->manage_stock ? $soldDisplay : '—' }}</td>
-                            <td data-order="{{ $remainingQty }}">{{ $product->manage_stock ? $remainingDisplay : '—' }}</td>
-                            <td data-order="{{ $reorder }}">{{ $reorderDisplay }}</td>
-                            <td>{{ $product->taxLabel() }}</td>
-                            <td><span class="label label-danger">No</span></td>
-                            <td>
-                                @if($product->is_active)
-                                    <span class="label label-success">Active</span>
-                                @else
-                                    <span class="label label-default">Inactive</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">
-                                        Action <span class="caret"></span>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-right sx-action-menu">
-                                        @if($canUpdate)
+                            @if($limitedCatalog)
+                                <td>{{ $product->name }}</td>
+                                <td data-order="{{ (float) $product->selling_price }}">
+                                    @foreach($conversion->sellingUnitPayloads($product) as $unit)
+                                        <div>{{ $unit['name'] }}: {{ number_format((float) $unit['selling_price'], 2) }}</div>
+                                    @endforeach
+                                </td>
+                                <td data-order="{{ $remainingQty }}">{{ $product->manage_stock ? $remainingDisplay : '—' }}</td>
+                            @else
+                                <td class="sx-check-col"><input type="checkbox" class="item-row-check" value="{{ $product->id }}"></td>
+                                <td data-order="{{ $product->id }}">{{ $product->item_code }}</td>
+                                <td>
+                                    <a href="{{ route('products.show', $product) }}" class="sx-item-name-link">{{ $product->name }}</a>
+                                    @if($product->has_variants)
+                                        <span class="label label-info">Variations</span>
+                                    @endif
+                                </td>
+                                <td>{{ optional($product->brand)->name }}</td>
+                                <td>{{ optional($product->category)->name }}</td>
+                                <td>{{ optional($product->unit)->short_name }}</td>
+                                <td data-order="{{ $stockQty }}">{{ $product->manage_stock ? $stockDisplay : '—' }}</td>
+                                <td data-order="{{ $soldQty }}">{{ $product->manage_stock ? $soldDisplay : '—' }}</td>
+                                <td data-order="{{ $remainingQty }}">{{ $product->manage_stock ? $remainingDisplay : '—' }}</td>
+                                <td data-order="{{ $reorder }}">{{ $reorderDisplay }}</td>
+                                <td>{{ $product->taxLabel() }}</td>
+                                <td><span class="label label-danger">No</span></td>
+                                <td>
+                                    @if($product->is_active)
+                                        <span class="label label-success">Active</span>
+                                    @else
+                                        <span class="label label-default">Inactive</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">
+                                            Action <span class="caret"></span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-right sx-action-menu">
+                                            @if($canUpdate)
+                                                <li>
+                                                    <a href="{{ route('products.edit', $product) }}"><i class="fa fa-pencil-square-o"></i> Edit Item Details</a>
+                                                </li>
+                                            @endif
                                             <li>
-                                                <a href="{{ route('products.edit', $product) }}"><i class="fa fa-pencil-square-o"></i> Edit Item Details</a>
+                                                <a href="{{ route('products.show', $product) }}"><i class="fa fa-flag"></i> Item Profile</a>
                                             </li>
-                                        @endif
-                                        <li>
-                                            <a href="{{ route('products.show', $product) }}"><i class="fa fa-flag"></i> Item Profile</a>
-                                        </li>
-                                        @if(!empty($canConvert))
-                                            <li>
-                                                <a href="#" class="sx-open-conversion"
-                                                    data-id="{{ $product->id }}"
-                                                    data-name="{{ $product->name }}"
-                                                    data-price="{{ $product->selling_price }}"
-                                                    data-url="{{ route('products.children.store', $product) }}"
-                                                    data-list="{{ route('products.children', $product) }}">
-                                                    <i class="fa fa-refresh"></i> Item Conversion
-                                                </a>
-                                            </li>
-                                        @endif
-                                        @if($canDelete)
-                                            <li>
-                                                <a href="#" class="sx-swal-delete"
-                                                    data-url="{{ route('products.destroy', $product) }}"
-                                                    data-form="items-delete-form"
-                                                    data-swal-text="This item will be permanently deleted.">
-                                                    <i class="fa fa-trash"></i> Delete
-                                                </a>
-                                            </li>
-                                        @endif
-                                    </ul>
-                                </div>
-                            </td>
+                                            @if(!empty($canConvert))
+                                                <li>
+                                                    <a href="#" class="sx-open-conversion"
+                                                        data-id="{{ $product->id }}"
+                                                        data-name="{{ $product->name }}"
+                                                        data-price="{{ $product->selling_price }}"
+                                                        data-url="{{ route('products.children.store', $product) }}"
+                                                        data-list="{{ route('products.children', $product) }}">
+                                                        <i class="fa fa-refresh"></i> Item Conversion
+                                                    </a>
+                                                </li>
+                                            @endif
+                                            @if($canDelete)
+                                                <li>
+                                                    <a href="#" class="sx-swal-delete"
+                                                        data-url="{{ route('products.destroy', $product) }}"
+                                                        data-form="items-delete-form"
+                                                        data-swal-text="This item will be permanently deleted.">
+                                                        <i class="fa fa-trash"></i> Delete
+                                                    </a>
+                                                </li>
+                                            @endif
+                                        </ul>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -194,7 +217,9 @@
     @method('DELETE')
 </form>
 
+@unless($limitedCatalog)
 @include('products.partials.conversion-modal')
+@endunless
 @endsection
 
 @push('scripts')
@@ -202,12 +227,13 @@
 <script src="{{ asset('AdminLTE-2/bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js') }}"></script>
 <script>
 (function ($) {
+    var limited = $('#items-table').data('limited') === 1 || $('#items-table').data('limited') === '1';
     var table = $('#items-table').DataTable({
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
-        order: [[1, 'desc']],
+        order: limited ? [[0, 'asc']] : [[1, 'desc']],
         autoWidth: false,
-        columnDefs: [
+        columnDefs: limited ? [] : [
             { targets: [0, 13], orderable: false, searchable: false }
         ],
         language: {
@@ -340,5 +366,7 @@
     });
 })(jQuery);
 </script>
+@unless($limitedCatalog)
 @include('products.partials.conversion-script')
+@endunless
 @endpush

@@ -111,6 +111,15 @@ class User extends Authenticatable
         return $this->hasRole(PermissionCatalog::CASHIER);
     }
 
+    public function seesLimitedItemCatalog(): bool
+    {
+        if ($this->isSystemOwner() || $this->isSuperAdmin() || $this->isCompanyAdmin()) {
+            return false;
+        }
+
+        return $this->seesOwnSalesOnly() || ! $this->hasPermission('products.update');
+    }
+
     public function hasAnyRole(array $roles): bool
     {
         if (! $this->role) {

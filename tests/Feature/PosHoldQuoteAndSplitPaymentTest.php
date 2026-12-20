@@ -70,6 +70,8 @@ class PosHoldQuoteAndSplitPaymentTest extends TestCase
             ->assertOk()
             ->assertSee('afterprint', false)
             ->assertSee('window.close()', false)
+            ->assertSee('data-open-drawer="1"', false)
+            ->assertSee('data-auto-print="1"', false)
             ->assertSee('Cash', false)
             ->assertSee('Card', false)
             ->assertSee('Tendered', false)
@@ -77,6 +79,25 @@ class PosHoldQuoteAndSplitPaymentTest extends TestCase
             ->assertSee('Balance', false)
             ->assertSee('20.00', false)
             ->assertDontSee('Mpesa', false);
+    }
+
+    public function test_mpesa_receipt_does_not_auto_print_or_open_the_cash_drawer(): void
+    {
+        $response = $this->actingAsAdmin()->postJson(route('pos.order'), array_merge($this->cartPayload(), [
+            'payments' => [
+                ['method' => 'mpesa', 'amount' => 100],
+            ],
+        ]));
+        $response->assertOk();
+
+        $sale = Sale::query()->findOrFail($response->json('id'));
+        $this->actingAsAdmin()->get(route('pos.receipt', $sale))
+            ->assertOk()
+            ->assertSee('data-open-drawer="0"', false)
+            ->assertSee('data-auto-print="0"', false)
+            ->assertSee('Mpesa', false)
+            ->assertDontSee('data-open-drawer="1"', false)
+            ->assertDontSee('data-auto-print="1"', false);
     }
 
     private function cartPayload(): array

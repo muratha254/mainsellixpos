@@ -82,7 +82,6 @@
         }
     </style>
 </head>
-<body>
 @php
     $quote = ! empty($quote);
     $options = $receipt ?? [];
@@ -147,7 +146,10 @@
     $showPin = $show('show_pin') && $pin !== '';
     $logoSrc = receipt_logo_src($profile);
     $showLogo = $logoSrc !== '' && ($show('show_logo') || is_file((string) ($profile['logo_pdf_path'] ?? '')));
+    $openCashDrawer = ! $quote && $byMethod['cash'] > 0.009;
+    $autoPrint = $quote || $openCashDrawer;
 @endphp
+<body data-open-drawer="{{ $openCashDrawer ? '1' : '0' }}" data-auto-print="{{ $autoPrint ? '1' : '0' }}">
 <div class="ticket">
     @if($showLogo)
         <img src="{{ $logoSrc }}" alt="Logo" class="logo">
@@ -317,6 +319,10 @@
             button.addEventListener('click', function () {
                 started = true;
             });
+        }
+        var autoPrint = document.body.getAttribute('data-auto-print') === '1';
+        if (!autoPrint) {
+            return;
         }
         window.addEventListener('load', function () {
             var logo = document.querySelector('.logo');

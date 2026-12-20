@@ -63,7 +63,6 @@ class ProductController extends Controller
             'soldByProduct' => $soldByProduct,
             'selectedBranchId' => $branchId,
             'filters' => $request->only(['category_id', 'status']),
-            'limitedCatalog' => auth()->user()->seesLimitedItemCatalog(),
             'canCreate' => auth()->user()->hasPermission('products.create'),
             'canUpdate' => auth()->user()->hasPermission('products.update'),
             'canDelete' => auth()->user()->hasPermission('products.delete'),
@@ -169,10 +168,6 @@ class ProductController extends Controller
     {
         $this->authorizePermission('products.view');
         $this->authorizeProductBranch($product);
-
-        if (auth()->user()->seesLimitedItemCatalog()) {
-            return redirect()->route('products.index');
-        }
 
         $product->load(['category', 'brand', 'unit', 'tax', 'purchaseUnit', 'sellingUnits', 'variants']);
         $branchId = $this->currentBranchId();

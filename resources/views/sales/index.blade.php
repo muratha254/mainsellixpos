@@ -86,6 +86,7 @@
                         <th class="sx-no-export">SN</th>
                         <th>Date</th>
                         <th>Inv No</th>
+                        <th>Item Name</th>
                         <th>Status</th>
                         <th>Created By</th>
                         <th>Total</th>
@@ -115,6 +116,9 @@
                             $cashAmount = $sale->tenderByMethod('cash');
                             $mpesaAmount = $sale->tenderByMethod('mpesa');
                             $cardAmount = $sale->tenderByMethod('card');
+                            $itemNames = $sale->items->map(function ($item) {
+                                return trim((string) $item->name);
+                            })->filter()->values()->implode(', ');
                         @endphp
                         <tr class="{{ $isVoided ? 'sl-voided' : 'sl-countable' }}">
                             <td class="sx-check-col"><input type="checkbox" class="sl-row-check" value="{{ $sale->id }}"></td>
@@ -123,6 +127,7 @@
                                 {{ optional($sale->sale_date)->format('d-m-Y H:i:s') }}
                             </td>
                             <td>@if($loop->first && optional(auth()->user()->company)->is_demo)<a href="{{ route('sales.show', $sale) }}" data-tour="open-sale">{{ $sale->documentNumber() }}</a>@else{{ $sale->documentNumber() }}@endif</td>
+                            <td class="sx-sale-items">{{ $itemNames !== '' ? $itemNames : '—' }}</td>
                             <td>
                                 @if($isFinal)
                                     <span class="sx-status-final">Final <i class="fa fa-check"></i></span>
@@ -222,7 +227,7 @@
                 </tbody>
                 <tfoot>
                     <tr>
-                        <th colspan="6" class="text-right">Total sale</th>
+                        <th colspan="7" class="text-right">Total sale</th>
                         <th id="sl-foot-total">Ksh {{ number_format((float) $salesTotal, 2) }}</th>
                         <th id="sl-foot-points">Ksh {{ number_format((float) $salesPoints, 2) }}</th>
                         <th id="sl-foot-paid">Ksh {{ number_format((float) $salesPaid, 2) }}</th>
@@ -422,7 +427,7 @@
         order: [[2, 'desc']],
         autoWidth: false,
         columnDefs: [
-            { targets: [0, 1, 17], orderable: false, searchable: false }
+            { targets: [0, 1, 18], orderable: false, searchable: false }
         ],
         language: {
             lengthMenu: 'Show _MENU_ entries',
@@ -462,13 +467,13 @@
                 });
                 return total;
             }
-            var saleTotal = sumCol(6);
-            var points = sumCol(7);
-            var paid = sumCol(8);
-            var cash = sumCol(9);
-            var mpesa = sumCol(10);
-            var card = sumCol(11);
-            var balance = sumCol(12);
+            var saleTotal = sumCol(7);
+            var points = sumCol(8);
+            var paid = sumCol(9);
+            var cash = sumCol(10);
+            var mpesa = sumCol(11);
+            var card = sumCol(12);
+            var balance = sumCol(13);
             var count = 0;
             api.rows({ search: 'applied' }).every(function () {
                 var row = this.node();

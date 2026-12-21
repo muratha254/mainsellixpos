@@ -41,7 +41,7 @@ class SaleController extends Controller
         );
 
         $sales = Sale::query()
-            ->with(['customer', 'cashier', 'branch', 'payments', 'returns'])
+            ->with(['customer', 'cashier', 'branch', 'payments', 'returns', 'items'])
             ->whereNotIn('status', [Sale::STATUS_HELD, Sale::STATUS_DRAFT])
             ->when($from, function ($query) use ($from) {
                 $query->where('sale_date', '>=', $from);

@@ -100,6 +100,21 @@ class PosHoldQuoteAndSplitPaymentTest extends TestCase
             ->assertDontSee('data-auto-print="1"', false);
     }
 
+    public function test_sales_list_shows_item_names(): void
+    {
+        $this->actingAsAdmin()->postJson(route('pos.order'), array_merge($this->cartPayload(), [
+            'payments' => [
+                ['method' => 'cash', 'amount' => 100],
+            ],
+        ]))->assertOk();
+
+        $this->actingAsAdmin()
+            ->get(route('sales.index', ['period' => 'today']))
+            ->assertOk()
+            ->assertSee('Item Name')
+            ->assertSee('Test Widget');
+    }
+
     private function cartPayload(): array
     {
         return [
